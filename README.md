@@ -1,0 +1,25 @@
+# Raster
+
+Pixel canvases for Tao applications. Draw on a canvas, then show it with an
+image handle that `<img src>` and 3D material maps accept:
+
+```ts
+import { canvasImage, createCanvas, drawText } from "../../modules/raster/raster";
+
+const sign = createCanvas(280, 124);
+drawText(sign, "Kitchen", { x: 14, y: 0, width: 252, height: 124 },
+  { size: 90, color: "#3a200e", fit: true });
+const image = canvasImage(sign);
+```
+
+A canvas holds straight RGBA pixels, up to 4096 pixels on a side and 64
+canvases at once. `drawText` lays text out with the platform's fonts (Pango
+on Linux), centred down its box and placed across it by `align`; `fit`
+shrinks the size until the text's ink fits the box's width. Take a new handle
+with `canvasImage` after drawing: a changed canvas has a new one, which hosts
+decode again, while an unchanged canvas keeps its handle.
+
+The native `raster` service supplies its handles through the runtime's image
+providers as `image/x-ziran-rgba` (width and height as little-endian 32-bit
+numbers, then the pixels), which the Linux UI host decodes. Browser and
+Android hosts are not implemented yet.
