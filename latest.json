@@ -3,7 +3,7 @@
     "file": "bundle.tar",
     "sha256": "264568e3c836d4e47290b4f779e1d6ed6182e5f59278d31e6cc43c1fa1096718"
   },
-  "commit": "eefc00ec49356c794c9b1b7cafd765de09dd2d90",
+  "commit": "0ea7cf46287dfb6c9c8652cd17de965373e88fb0",
   "dependencies": {},
   "dirty": false,
   "entries": {
@@ -45,7 +45,7 @@
       },
       "file": "raster.zx",
       "interface": "raster.zx.d.ts",
-      "interface_sha256": "5c4bba506602ae5225f6bbe71d8e568108ee70421d58174d3e7c32093dedd201",
+      "interface_sha256": "88cc78242e4985865c8a183c830f88684b41e31be46102badb8c88432892bfc2",
       "kind": "library",
       "sha256": "4aaf8a0c84c5b70b83fc60bc69ab9e0ae39d50c79705220316030f6a7e494748",
       "source": "raster.ts"
@@ -61,8 +61,8 @@
   },
   "name": "ziran/raster",
   "toolchain": {
-    "commit": "228c0359e4b04470554fd22543ed10c06c416f51",
-    "compiler_sha256": "92c603e3f1365203606878d9afd2947346f487a46ee66cd834b4427530241799",
+    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
+    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
