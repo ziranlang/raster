@@ -1,0 +1,69 @@
+{
+  "bundle": {
+    "file": "bundle.tar",
+    "sha256": "264568e3c836d4e47290b4f779e1d6ed6182e5f59278d31e6cc43c1fa1096718"
+  },
+  "commit": "eefc00ec49356c794c9b1b7cafd765de09dd2d90",
+  "dependencies": {},
+  "dirty": false,
+  "entries": {
+    "raster": {
+      "api": {
+        "entry": -1,
+        "functions": 7,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "canvasImage",
+                "type": "(arg0: number) => { \"mime\": string; \"__ziranImage\": number; } | void"
+              },
+              {
+                "name": "drawText",
+                "type": "(arg0: number, arg1: string, arg2: { \"height\": number; \"width\": number; \"y\": number; \"x\": number; }, arg3: { \"fit\"?: boolean; \"align\"?: \"left\" | \"center\" | \"right\"; \"color\"?: string; \"weight\"?: number; \"family\"?: string; \"size\": number; }) => boolean"
+              },
+              {
+                "name": "clearCanvas",
+                "type": "(arg0: number, arg1: string) => void"
+              },
+              {
+                "name": "freeCanvas",
+                "type": "(arg0: number) => void"
+              },
+              {
+                "name": "createCanvas",
+                "type": "(arg0: number, arg1: number, arg2?: string | void) => number"
+              }
+            ],
+            "id": "raster.ts"
+          }
+        ],
+        "services": [
+          "raster"
+        ],
+        "view": -1
+      },
+      "file": "raster.zx",
+      "interface": "raster.zx.d.ts",
+      "interface_sha256": "5c4bba506602ae5225f6bbe71d8e568108ee70421d58174d3e7c32093dedd201",
+      "kind": "library",
+      "sha256": "4aaf8a0c84c5b70b83fc60bc69ab9e0ae39d50c79705220316030f6a7e494748",
+      "source": "raster.ts"
+    }
+  },
+  "format": 1,
+  "hosts": {
+    "files": {
+      "native.c": "242f83a7cbd8d2491eeeebd3a92a178dbb79ebd58284f231ce59420d98f2004d",
+      "service.json": "279a05076509253f7789e752c1f8b31d816f06b2b87a1406fe2fe4298ba18274"
+    },
+    "service": "service.json"
+  },
+  "name": "ziran/raster",
+  "toolchain": {
+    "commit": "228c0359e4b04470554fd22543ed10c06c416f51",
+    "compiler_sha256": "92c603e3f1365203606878d9afd2947346f487a46ee66cd834b4427530241799",
+    "repository": "ziran/tao",
+    "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
+  }
+}
