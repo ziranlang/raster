@@ -3,7 +3,7 @@
     "file": "bundle.tar",
     "sha256": "264568e3c836d4e47290b4f779e1d6ed6182e5f59278d31e6cc43c1fa1096718"
   },
-  "commit": "0ea7cf46287dfb6c9c8652cd17de965373e88fb0",
+  "commit": "c728997bc9148207ab781d597308c154d85b68e3",
   "dependencies": {},
   "dirty": false,
   "entries": {
@@ -16,7 +16,7 @@
             "exports": [
               {
                 "name": "canvasImage",
-                "type": "(arg0: number) => { \"mime\": string; \"__ziranImage\": number; } | void"
+                "type": "(arg0: number) => { \"mime\": string; \"__ziranImage\": number; } | undefined"
               },
               {
                 "name": "drawText",
@@ -32,7 +32,7 @@
               },
               {
                 "name": "createCanvas",
-                "type": "(arg0: number, arg1: number, arg2?: string | void) => number"
+                "type": "(arg0: number, arg1: number, arg2?: string | undefined) => number"
               }
             ],
             "id": "raster.ts"
@@ -45,9 +45,9 @@
       },
       "file": "raster.zx",
       "interface": "raster.zx.d.ts",
-      "interface_sha256": "88cc78242e4985865c8a183c830f88684b41e31be46102badb8c88432892bfc2",
+      "interface_sha256": "22591e8f2508d101739c64e33dde9caecf555c8883d7ceb456810db2975efb2e",
       "kind": "library",
-      "sha256": "4aaf8a0c84c5b70b83fc60bc69ab9e0ae39d50c79705220316030f6a7e494748",
+      "sha256": "23d7089a04f8b3aceab94707331182bb8eba2e00ef10898421c952b3cd6bb8da",
       "source": "raster.ts"
     }
   },
@@ -61,8 +61,8 @@
   },
   "name": "ziran/raster",
   "toolchain": {
-    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
-    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
+    "commit": "62c1729ab6dea8c62a016c5e832598587e6605b0",
+    "compiler_sha256": "c76d86d2ce6106757d34e4fcce530e9e6c609cd65d0e76f847e9b61453833516",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
