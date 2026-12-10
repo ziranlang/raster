@@ -10,7 +10,7 @@
 #include <string.h>
 
 /*
- * Pixel canvases for Tao applications. A canvas holds straight RGBA pixels;
+ * Pixel canvases. A canvas holds straight RGBA pixels;
  * `image` hands out an image handle for its current pixels, which <img> and
  * 3D materials draw. Every change makes the next handle a new one, so each
  * host decodes the canvas again. Handles are encoded as image/x-ziran-rgba:
