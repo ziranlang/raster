@@ -1,6 +1,6 @@
 import { parseJson } from "ziran";
 import type { ImageHandle } from "ziran";
-import { service } from "ziran/host";
+import { service } from "ziran";
 
 /*
  * Pixel canvases. A canvas is drawn on with the functions below; `canvasImage`
