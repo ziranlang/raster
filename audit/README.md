@@ -43,3 +43,6 @@ fixtures exercise client integration without rendering.
 
 [Native service source](https://git.waozi.xyz/ziran/raster/src/commit/043f505c550b0c2ef33be59066fa8b64c04232eb/native.c)
 [Typed client source](https://git.waozi.xyz/ziran/raster/src/commit/043f505c550b0c2ef33be59066fa8b64c04232eb/client.c)
+
+The manifest follow-up at `ddc155630de1` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.
