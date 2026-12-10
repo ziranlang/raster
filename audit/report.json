@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "module": "raster",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "043f505c550b0c2ef33be59066fa8b64c04232eb",
+  "source_files": {
+    "client.c": "7b51c27e7313195c85d410ad4b8a20f0f3133e979842f74dbfa644cd19624638",
+    "native.c": "242f83a7cbd8d2491eeeebd3a92a178dbb79ebd58284f231ce59420d98f2004d",
+    "native.json": "586fe67bf9217c6e05f2175bfed85f43d1c1aed9c0d3aac37d1a51b7f391cffa",
+    "raster.ts": "9ef61cce069cdefdb170cd671b8914722dce2388523e77f797de2c0e265494ca",
+    "service.json": "279a05076509253f7789e752c1f8b31d816f06b2b87a1406fe2fe4298ba18274",
+    "zx-package.json": "5b83de19c996cb4eec0c5a5b6e593a7714a95bc1999ff82e3cf61de3d88258a8"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "RASTER-1",
+      "severity": "low",
+      "status": "open",
+      "title": "Canvas allocation has no aggregate byte budget",
+      "files": [
+        "native.c"
+      ],
+      "evidence": "The provider bounds each canvas to 4096 pixels per side and keeps up to 64 live canvases. A canvas holds RGBA pixels and can also retain a second encoded copy. The provider has no cumulative allocation threshold.",
+      "recommendation": "Set an aggregate budget for pixel and encoded buffers if the service is exposed to code that does not manage canvas lifetimes."
+    },
+    {
+      "id": "RASTER-2",
+      "severity": "low",
+      "status": "open",
+      "title": "Integer fields are narrowed before range validation",
+      "files": [
+        "native.c"
+      ],
+      "evidence": "The provider rejects non-finite input but converts finite canvas IDs, dimensions, positions and weights to int before applying field limits. Out-of-range floating-point conversion has undefined behavior in C.",
+      "recommendation": "Check representability and field bounds before converting to int while preserving the existing truncation for values in range."
+    }
+  ],
+  "limitations": [
+    "The review covers the client and Linux provider. Pango, Cairo, system fonts and host image cache behavior are outside this source review. The Chromium and Android fixtures exercise client integration without rendering."
+  ],
+  "quantum": {
+    "classification": "not-applicable",
+    "algorithms": [],
+    "notes": "This scope handles application data and provider calls."
+  },
+  "references": [
+    {
+      "title": "Reviewed native service",
+      "url": "https://git.waozi.xyz/ziran/raster/src/commit/043f505c550b0c2ef33be59066fa8b64c04232eb/native.c",
+      "accessed_at": "2026-12-10"
+    },
+    {
+      "title": "Reviewed typed client",
+      "url": "https://git.waozi.xyz/ziran/raster/src/commit/043f505c550b0c2ef33be59066fa8b64c04232eb/client.c",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "scope": "The typed client normalizes text drawing options, sends requests to the configured Raster service and validates its acknowledgements and image handles. The Linux provider uses Pango and Cairo to draw into canvases and encodes their pixels as a runtime image resource.",
+  "verification": "Local checks covered identical Linux provider results and encoded pixels, Lua, 13 Linux and Chromium request and reply cases with fixture services, and fixture APK builds for both Android ARM ABIs."
+}
