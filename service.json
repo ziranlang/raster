@@ -1,4 +1,5 @@
 {
   "prepare": "zx_raster_prepare",
-  "native": {"sources": ["native.c"], "packages": ["pangocairo"]}
+  "native": {"sources": ["native.c"], "packages": ["pangocairo"]},
+  "web": {"sources": ["native.c"], "adapter": "web.js", "register": "zx_raster_prepare"}
 }

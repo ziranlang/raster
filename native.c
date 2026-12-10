@@ -1,9 +1,15 @@
-#include "services.h"
 #include "zx/json.h"
 #include "zx/runtime.h"
 
-#include <math.h>
+#ifdef __EMSCRIPTEN__
+#include "platform/web/service.h"
+#else
+#include "services.h"
 #include <pango/pangocairo.h>
+#endif
+
+#include <limits.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +23,7 @@
  * width and height as little-endian 32-bit numbers, then the pixels.
  */
 
-enum { MAX_EDGE = 4096, MAX_CANVASES = 64, HEADER = 8 };
+enum { MAX_EDGE = 4096, MAX_CANVASES = 64, MAX_REQUEST = 65536, HEADER = 8 };
 
 typedef struct {
   int id, width, height, dirty, image;
@@ -30,6 +36,9 @@ typedef struct {
   ZxRuntime *runtime;
   int base, next_canvas, next_image;
   Canvas canvases[MAX_CANVASES];
+#ifdef __EMSCRIPTEN__
+  uint16_t response[64];
+#endif
 } Raster;
 
 static ZxValue field(ZxRuntime *runtime, ZxValue value, const char *name) {
@@ -39,6 +48,11 @@ static ZxValue field(ZxRuntime *runtime, ZxValue value, const char *name) {
 
 static double number(ZxValue value, double fallback) {
   return value.type == ZX_NUMBER && isfinite(value.number) ? value.number : fallback;
+}
+
+static int integer(ZxRuntime *runtime, ZxValue request, const char *name, int initial) {
+  double value = number(field(runtime, request, name), initial);
+  return (int)fmax(INT_MIN, fmin(INT_MAX, value));
 }
 
 static int is(ZxValue value, const char *text) {
@@ -116,7 +130,7 @@ static int color(ZxValue value, unsigned char rgba[4]) {
 }
 
 static Canvas *find(Raster *raster, ZxRuntime *runtime, ZxValue request) {
-  int id = (int)number(field(runtime, request, "canvas"), 0);
+  int id = integer(runtime, request, "canvas", 0);
   for (int i = 0; id > 0 && i < MAX_CANVASES; i++) {
     if (raster->canvases[i].id == id) {
       return &raster->canvases[i];
@@ -139,6 +153,54 @@ static void fill(Canvas *canvas, const unsigned char rgba[4]) {
   canvas->dirty = 1;
 }
 
+static void blend(unsigned char *pixel, unsigned alpha, const float source[3]) {
+  float sa = alpha / 255.0f, da = pixel[3] / 255.0f, out = sa + da * (1 - sa);
+  for (int channel = 0; channel < 3; channel++) {
+    float value = (source[channel] + pixel[channel] / 255.0f * da * (1 - sa)) / out;
+    pixel[channel] = (unsigned char)lroundf(fminf(1, fmaxf(0, value)) * 255);
+  }
+  pixel[3] = (unsigned char)lroundf(out * 255);
+}
+
+#ifdef __EMSCRIPTEN__
+int zx_raster_text(unsigned char *coverage, const char *value, const char *family,
+                   double size, int weight, int width, int height, int align, int fit,
+                   int left, int top, int columns, int rows);
+
+static int draw_text(Canvas *canvas, const char *value, const char *family, double size,
+                     int weight, const unsigned char rgba[4], int x, int y, int width,
+                     int height, int align, int fit) {
+  if (x >= canvas->width || y >= canvas->height || (int64_t)x + width <= 0 ||
+      (int64_t)y + height <= 0) {
+    canvas->dirty = 1;
+    return 1;
+  }
+  int left = x < 0 ? -x : 0, top = y < 0 ? -y : 0;
+  int right = (int64_t)x + width > canvas->width ? canvas->width - x : width;
+  int bottom = (int64_t)y + height > canvas->height ? canvas->height - y : height;
+  int columns = right - left, rows = bottom - top;
+  unsigned char *coverage = malloc((size_t)columns * rows);
+  if (!coverage) {
+    return 0;
+  }
+  int rendered = zx_raster_text(coverage, value, family, size, weight, width, height,
+                                align, fit, left, top, columns, rows);
+  for (int row = 0; rendered && row < rows; row++) {
+    for (int column = 0; column < columns; column++) {
+      unsigned alpha = (coverage[(size_t)row * columns + column] * rgba[3] + 127) / 255;
+      if (alpha) {
+        size_t index = (size_t)(y + top + row) * canvas->width + x + left + column;
+        float source[] = {rgba[0] * alpha / 65025.0f, rgba[1] * alpha / 65025.0f,
+                          rgba[2] * alpha / 65025.0f};
+        blend(canvas->pixels + index * 4, alpha, source);
+      }
+    }
+  }
+  free(coverage);
+  canvas->dirty |= rendered;
+  return rendered;
+}
+#else
 /* Lays premultiplied ARGB32 SOURCE over the canvas at X, Y. */
 static void composite(Canvas *canvas, cairo_surface_t *source, int x, int y) {
   int width = cairo_image_surface_get_width(source);
@@ -146,12 +208,12 @@ static void composite(Canvas *canvas, cairo_surface_t *source, int x, int y) {
   int stride = cairo_image_surface_get_stride(source);
   const unsigned char *data = cairo_image_surface_get_data(source);
   for (int row = 0; row < height; row++) {
-    int cy = y + row;
+    int64_t cy = (int64_t)y + row;
     if (cy < 0 || cy >= canvas->height) {
       continue;
     }
     for (int column = 0; column < width; column++) {
-      int cx = x + column;
+      int64_t cx = (int64_t)x + column;
       if (cx < 0 || cx >= canvas->width) {
         continue;
       }
@@ -162,14 +224,9 @@ static void composite(Canvas *canvas, cairo_surface_t *source, int x, int y) {
         continue;
       }
       unsigned char *p = canvas->pixels + ((size_t)cy * canvas->width + cx) * 4;
-      float sa = a / 255.0f, da = p[3] / 255.0f, out = sa + da * (1 - sa);
       float source_rgb[3] = {((argb >> 16) & 255) / 255.0f,
                              ((argb >> 8) & 255) / 255.0f, (argb & 255) / 255.0f};
-      for (int k = 0; k < 3; k++) {
-        float value = (source_rgb[k] + p[k] / 255.0f * da * (1 - sa)) / out;
-        p[k] = (unsigned char)lroundf(fminf(1, fmaxf(0, value)) * 255);
-      }
-      p[3] = (unsigned char)lroundf(out * 255);
+      blend(p, a, source_rgb);
     }
   }
   canvas->dirty = 1;
@@ -180,12 +237,9 @@ static void composite(Canvas *canvas, cairo_surface_t *source, int x, int y) {
  * side by ALIGN) and centred down; with FIT, the size shrinks until the
  * text's ink fits the box's width.
  */
-static int text(Canvas *canvas, const char *value, const char *family, double size,
-                int weight, const unsigned char rgba[4], int x, int y, int width,
-                int height, int align, int fit) {
-  if (width < 1 || height < 1 || width > MAX_EDGE || height > MAX_EDGE || size < 1) {
-    return 0;
-  }
+static int draw_text(Canvas *canvas, const char *value, const char *family, double size,
+                     int weight, const unsigned char rgba[4], int x, int y, int width,
+                     int height, int align, int fit) {
   cairo_surface_t *surface =
       cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
   cairo_t *draw = cairo_create(surface);
@@ -219,6 +273,7 @@ static int text(Canvas *canvas, const char *value, const char *family, double si
   cairo_surface_destroy(surface);
   return 1;
 }
+#endif
 
 /* Encodes the canvas for a fresh handle when it changed since the last one. */
 static int image(Raster *raster, Canvas *canvas) {
@@ -275,14 +330,14 @@ static ZxValue reply(ZxRuntime *runtime, const char *name, int value) {
 
 static ZxValue call(ZxRuntime *runtime, void *state, ZxValue input) {
   Raster *raster = state;
-  if (input.type != ZX_STRING || input.heap->length > 65536) {
+  if (input.type != ZX_STRING || input.heap->length > MAX_REQUEST) {
     return zx_utf8(runtime, "{\"error\":\"request\"}");
   }
   ZxValue request = field(runtime, zx_json_parse(runtime, input, 1), "value");
   ZxValue op = field(runtime, request, "op");
   if (is(op, "create")) {
-    int width = (int)number(field(runtime, request, "width"), 0);
-    int height = (int)number(field(runtime, request, "height"), 0);
+    int width = integer(runtime, request, "width", 0);
+    int height = integer(runtime, request, "height", 0);
     unsigned char rgba[4] = {0, 0, 0, 0};
     ZxValue background = field(runtime, request, "color");
     if (width < 1 || height < 1 || width > MAX_EDGE || height > MAX_EDGE ||
@@ -327,17 +382,20 @@ static ZxValue call(ZxRuntime *runtime, void *state, ZxValue input) {
     char *value = utf8(runtime, field(runtime, request, "text"));
     char *family = utf8(runtime, field(runtime, request, "family"));
     ZxValue align = field(runtime, request, "align");
-    int drawn = value && family && color(field(runtime, request, "color"), rgba) &&
-                text(canvas, value, family, number(field(runtime, request, "size"), 0),
-                     (int)number(field(runtime, request, "weight"), 400), rgba,
-                     (int)number(field(runtime, request, "x"), 0),
-                     (int)number(field(runtime, request, "y"), 0),
-                     (int)number(field(runtime, request, "width"), 0),
-                     (int)number(field(runtime, request, "height"), 0),
-                     is(align, "left")    ? -1
-                     : is(align, "right") ? 1
-                                          : 0,
-                     zx_truth(field(runtime, request, "fit")));
+    double size = number(field(runtime, request, "size"), 0);
+    int width = integer(runtime, request, "width", 0);
+    int height = integer(runtime, request, "height", 0);
+    int drawn =
+        value && family && color(field(runtime, request, "color"), rgba) &&
+        width >= 1 && width <= MAX_EDGE && height >= 1 && height <= MAX_EDGE &&
+        size >= 1 &&
+        draw_text(canvas, value, family, size, integer(runtime, request, "weight", 400),
+                  rgba, integer(runtime, request, "x", 0),
+                  integer(runtime, request, "y", 0), width, height,
+                  is(align, "left")    ? -1
+                  : is(align, "right") ? 1
+                                       : 0,
+                  zx_truth(field(runtime, request, "fit")));
     free(value);
     free(family);
     return drawn ? zx_utf8(runtime, "{}") : zx_utf8(runtime, "{\"error\":\"request\"}");
@@ -359,6 +417,29 @@ static void dispose(void *state) {
   free(raster);
 }
 
+#ifdef __EMSCRIPTEN__
+static ptrdiff_t call_web(void *state, ptrdiff_t length, const uint16_t **response) {
+  Raster *raster = state;
+  ZxValue input = zx_void();
+  if (length >= 0 && length <= MAX_REQUEST) {
+    uint16_t *units = malloc((length + 1) * sizeof *units);
+    if (units) {
+      zx_web_request_units(0, length, units);
+      input = zx_string(raster->runtime, units, length);
+      free(units);
+    }
+  }
+  ZxValue output = call(raster->runtime, raster, input);
+  size_t size = output.heap->length;
+  if (size > sizeof raster->response / sizeof *raster->response) {
+    return -1;
+  }
+  memcpy(raster->response, output.heap->text, size * sizeof *raster->response);
+  *response = raster->response;
+  return (ptrdiff_t)size;
+}
+#endif
+
 void zx_raster_prepare(ZxRuntime *runtime, void *platform) {
   (void)platform;
   Raster *raster = calloc(1, sizeof *raster);
@@ -367,5 +448,9 @@ void zx_raster_prepare(ZxRuntime *runtime, void *platform) {
   }
   raster->runtime = runtime;
   raster->base = zx_image_provider(runtime, load, result, raster);
+#ifdef __EMSCRIPTEN__
+  zx_web_register_service("raster", call_web, dispose, raster);
+#else
   zx_register_service(runtime, "raster", call, raster, dispose);
+#endif
 }

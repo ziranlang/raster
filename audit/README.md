@@ -46,3 +46,9 @@ fixtures exercise client integration without rendering.
 
 The manifest follow-up at `ddc155630de1` verified the description edit.
 All other manifest fields and reviewed source fingerprints matched.
+
+The WebAssembly provider follow-up checked live multiline text and fill pixels
+in Chromium, with live GTK pixels checked again on Linux. Integer fields now
+check representability before conversion, and clipping uses wide coordinates.
+The cumulative allocation finding remains open. The original review did not
+cover the new browser text adapter.

@@ -19,7 +19,8 @@ shrinks the size until the text's ink fits the box's width. Take a new handle
 with `canvasImage` after drawing: a changed canvas has a new one, which hosts
 decode again, while an unchanged canvas keeps its handle.
 
-The native `raster` service supplies its handles through the runtime's image
+The `raster` service supplies its handles through the runtime's image
 providers as `image/x-ziran-rgba` (width and height as little-endian 32-bit
-numbers, then the pixels), which the Linux UI host decodes. Browser and
-Android hosts are not implemented yet.
+numbers, then the pixels). Linux uses Pango and Cairo for text. The browser
+uses the same C canvas and image provider in WebAssembly, with Canvas 2D
+supplying glyph coverage from the browser's active fonts.
