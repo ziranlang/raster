@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/raster",
-  "description": "Pixel canvases for Tao applications, drawn by <img> and 3D materials.",
+  "description": "Pixel canvases to draw on and show as images or 3D materials.",
   "entries": {"raster": {"source": "raster.ts", "kind": "library"}},
   "dependencies": {},
   "hosts": {

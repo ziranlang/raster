@@ -1,6 +1,6 @@
 # Raster
 
-Pixel canvases for Tao applications. Draw on a canvas, then show it with an
+Pixel canvases for Ziran applications. Draw on a canvas, then show it with an
 image handle that `<img src>` and 3D material maps accept:
 
 ```ts
