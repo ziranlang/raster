@@ -1,4 +1,0 @@
-{
-  "register": "zx_raster_register",
-  "sources": ["client.c"]
-}

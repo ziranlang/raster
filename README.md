@@ -24,3 +24,8 @@ providers as `image/x-ziran-rgba` (width and height as little-endian 32-bit
 numbers, then the pixels). Linux uses Pango and Cairo for text. The browser
 uses the same C canvas and image provider in WebAssembly, with Canvas 2D
 supplying glyph coverage from the browser's active fonts.
+
+The C client compiles to portable ZX. Request construction, reply validation,
+defaults and image handles run on every ZX runner without a native binding
+provider. Pixel storage and font rasterization remain the `raster` platform
+service described above.

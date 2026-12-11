@@ -1,5 +1,12 @@
 import type { ImageHandle } from "ziran";
-import { native, service } from "ziran";
+import { service } from "ziran";
+import {
+  zx_raster_create,
+  zx_raster_free,
+  zx_raster_clear,
+  zx_raster_draw,
+  zx_raster_image
+} from "./client.c";
 
 /*
  * Pixel canvases. A canvas is drawn on with the functions below; `canvasImage`
@@ -37,24 +44,29 @@ export interface TextStyle {
 const host = service("raster");
 
 type Transport = (request: string) => string | undefined;
-const create: (
+const create = zx_raster_create as (
   host: Transport,
   width: number,
   height: number,
   color?: string
-) => number = native("raster.createCanvas");
-const free: (host: Transport, canvas: number) => void = native("raster.freeCanvas");
-const clear: (host: Transport, canvas: number, color: string) => void =
-  native("raster.clearCanvas");
-const draw: (
+) => number;
+const free = zx_raster_free as (host: Transport, canvas: number) => void;
+const clear = zx_raster_clear as (
+  host: Transport,
+  canvas: number,
+  color: string
+) => void;
+const draw = zx_raster_draw as (
   host: Transport,
   canvas: number,
   text: string,
   box: Box,
   style: TextStyle
-) => boolean = native("raster.drawText");
-const image: (host: Transport, canvas: number) => ImageHandle | undefined =
-  native("raster.canvasImage");
+) => boolean;
+const image = zx_raster_image as (
+  host: Transport,
+  canvas: number
+) => ImageHandle | undefined;
 
 /** A new canvas filled with COLOR (default clear); 0 when none can be made. */
 export function createCanvas(width: number, height: number, color?: string): number {

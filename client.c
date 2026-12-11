@@ -1,123 +1,94 @@
-#include "zx/json.h"
+#include <ziran_value.h>
 
-static ZxValue field(ZxRuntime *r, ZxValue value, const char *name) {
-  return zx_get(r, value, zx_utf8(r, name));
+static zx_value field(zx_value value, const char *name) {
+  return zxv_get(value, zxv_string(name));
 }
 
-static ZxValue field_or(ZxRuntime *r, ZxValue object, const char *name,
-                        ZxValue default_value) {
-  ZxValue value = field(r, object, name);
-  return value.type == ZX_VOID ? default_value : zx_lua_text(r, value);
+static zx_value field_or(zx_value object, const char *name, zx_value default_value) {
+  zx_value value = field(object, name);
+  return zxv_equal(value, zxv_undefined()) ? default_value : value;
 }
 
-static ZxValue call(ZxRuntime *r, ZxValue transport, const char *const *names,
-                    const ZxValue *values, size_t count) {
-  ZxValue request = zx_object(r, NULL, NULL, 0);
-  for (size_t i = 0; i < count; i++) {
-    zx_set(r, request, zx_utf8(r, names[i]), values[i]);
+static zx_value call(zx_value transport, const char *const *names,
+                     const zx_value *values, unsigned count) {
+  zx_value request = zxv_object();
+  for (unsigned i = 0; i < count; i++) {
+    zxv_set(request, zxv_string(names[i]), values[i]);
   }
-  ZxValue wire = zx_json_stringify(r, request);
-  ZxValue reply = zx_call(r, transport, &wire, 1);
-  if (reply.type != ZX_STRING) {
-    return zx_void();
+  zx_value wire = zxv_json_stringify(request);
+  zx_value reply = zxv_call1(transport, wire);
+  if (!zxv_is_string(reply)) {
+    return zxv_undefined();
   }
-  ZxValue parsed = zx_json_parse(r, reply, 1);
-  if (!zx_truth(field(r, parsed, "ok"))) {
-    return zx_void();
+  zx_value parsed = zxv_json_parse_safe(reply);
+  if (!zxv_truth(field(parsed, "ok"))) {
+    return zxv_undefined();
   }
-  ZxValue value = field(r, parsed, "value");
-  if (value.type != ZX_OBJECT && value.type != ZX_ARRAY) {
-    return zx_void();
+  zx_value value = field(parsed, "value");
+  if (zxv_equal(value, zxv_null()) ||
+      (!zxv_is_array(value) && !zxv_equal(zxv_typeof(value), zxv_string("object")))) {
+    return zxv_undefined();
   }
-  return field(r, value, "error").type == ZX_VOID ? value : zx_void();
+  return zxv_equal(field(value, "error"), zxv_undefined()) ? value : zxv_undefined();
 }
 
-static ZxValue create_canvas(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                             size_t count) {
-  (void)self;
-  if (count != 4) {
-    return zx_number(0);
-  }
+zx_value zx_raster_create(zx_value transport, zx_value width, zx_value height,
+                          zx_value color) {
   const char *names[] = {"op", "width", "height", "color"};
-  ZxValue values[] = {zx_utf8(r, "create"), args[1], args[2], zx_lua_text(r, args[3])};
-  ZxValue result = call(r, args[0], names, values, 4);
-  ZxValue canvas = result.type == ZX_VOID ? zx_void() : field(r, result, "canvas");
-  return canvas.type == ZX_NUMBER ? canvas : zx_number(0);
+  zx_value values[] = {zxv_string("create"), width, height, color};
+  zx_value result = call(transport, names, values, 4);
+  zx_value canvas =
+      zxv_equal(result, zxv_undefined()) ? zxv_undefined() : field(result, "canvas");
+  return zxv_is_number(canvas) ? canvas : zxv_number(0);
 }
 
-static ZxValue canvas_command(ZxRuntime *r, ZxValue transport, const char *op,
-                              ZxValue canvas, ZxValue color) {
+static zx_value canvas_command(zx_value transport, const char *op, zx_value canvas,
+                               zx_value color) {
   const char *names[] = {"op", "canvas", "color"};
-  ZxValue values[] = {zx_utf8(r, op), canvas, zx_lua_text(r, color)};
-  return call(r, transport, names, values, 3);
+  zx_value values[] = {zxv_string(op), canvas, color};
+  return call(transport, names, values, 3);
 }
 
-static ZxValue free_canvas(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                           size_t count) {
-  (void)self;
-  if (count == 2) {
-    canvas_command(r, args[0], "free", args[1], zx_void());
-  }
-  return zx_void();
+void zx_raster_free(zx_value transport, zx_value canvas) {
+  canvas_command(transport, "free", canvas, zxv_undefined());
 }
 
-static ZxValue clear_canvas(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                            size_t count) {
-  (void)self;
-  if (count == 3) {
-    canvas_command(r, args[0], "clear", args[1], args[2]);
-  }
-  return zx_void();
+void zx_raster_clear(zx_value transport, zx_value canvas, zx_value color) {
+  canvas_command(transport, "clear", canvas, color);
 }
 
-static ZxValue draw_text(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                         size_t count) {
-  (void)self;
-  if (count != 5) {
-    return zx_boolean(0);
-  }
-  ZxValue box = args[3], style = args[4];
-  ZxValue fit = field(r, style, "fit");
+zx_value zx_raster_draw(zx_value transport, zx_value canvas, zx_value text,
+                        zx_value box, zx_value style) {
+  zx_value fit = field(style, "fit");
   const char *names[] = {"op",    "canvas", "text", "x",      "y",
                          "width", "height", "size", "family", "weight",
                          "color", "align",  "fit"};
-  ZxValue values[] = {zx_utf8(r, "text"),
-                      args[1],
-                      zx_lua_text(r, args[2]),
-                      field(r, box, "x"),
-                      field(r, box, "y"),
-                      field(r, box, "width"),
-                      field(r, box, "height"),
-                      field(r, style, "size"),
-                      field_or(r, style, "family", zx_utf8(r, "sans-serif")),
-                      field_or(r, style, "weight", zx_number(400)),
-                      field_or(r, style, "color", zx_utf8(r, "#000000")),
-                      field_or(r, style, "align", zx_utf8(r, "center")),
-                      zx_boolean(fit.type == ZX_BOOLEAN && fit.number != 0)};
-  return zx_boolean(call(r, args[0], names, values, 13).type != ZX_VOID);
+  zx_value values[] = {
+      zxv_string("text"),
+      canvas,
+      text,
+      field(box, "x"),
+      field(box, "y"),
+      field(box, "width"),
+      field(box, "height"),
+      field(style, "size"),
+      field_or(style, "family", zxv_string("sans-serif")),
+      field_or(style, "weight", zxv_number(400)),
+      field_or(style, "color", zxv_string("#000000")),
+      field_or(style, "align", zxv_string("center")),
+      zxv_boolean(zxv_equal(zxv_typeof(fit), zxv_string("boolean")) && zxv_truth(fit))};
+  return zxv_boolean(!zxv_equal(call(transport, names, values, 13), zxv_undefined()));
 }
 
-static ZxValue canvas_image(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                            size_t count) {
-  (void)self;
-  if (count != 2) {
-    return zx_void();
+zx_value zx_raster_image(zx_value transport, zx_value canvas) {
+  zx_value result = canvas_command(transport, "image", canvas, zxv_undefined());
+  zx_value image =
+      zxv_equal(result, zxv_undefined()) ? zxv_undefined() : field(result, "image");
+  if (!zxv_is_number(image)) {
+    return zxv_undefined();
   }
-  ZxValue result = canvas_command(r, args[0], "image", args[1], zx_void());
-  ZxValue image = result.type == ZX_VOID ? zx_void() : field(r, result, "image");
-  if (image.type != ZX_NUMBER) {
-    return zx_void();
-  }
-  ZxValue keys[] = {zx_utf8(r, "__ziranImage"), zx_utf8(r, "mime")};
-  ZxValue values[] = {image, zx_utf8(r, "image/x-ziran-rgba")};
-  return zx_object(r, keys, values, 2);
-}
-
-void zx_raster_register(ZxRuntime *r, void *platform) {
-  (void)platform;
-  zx_register_native(r, "raster.createCanvas", create_canvas);
-  zx_register_native(r, "raster.freeCanvas", free_canvas);
-  zx_register_native(r, "raster.clearCanvas", clear_canvas);
-  zx_register_native(r, "raster.drawText", draw_text);
-  zx_register_native(r, "raster.canvasImage", canvas_image);
+  zx_value value = zxv_object();
+  zxv_set(value, zxv_string("__ziranImage"), image);
+  zxv_set(value, zxv_string("mime"), zxv_string("image/x-ziran-rgba"));
+  return value;
 }
