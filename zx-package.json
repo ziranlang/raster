@@ -6,6 +6,6 @@
   "dependencies": {},
   "hosts": {
     "service": "service.json",
-    "include": ["native.c", "web.js"]
+    "include": ["native.c", "web.js", "theora_stream.h", "encode.h"]
   }
 }
