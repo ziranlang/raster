@@ -29,3 +29,8 @@ The C client compiles to portable ZX. Request construction, reply validation,
 defaults and image handles run on every ZX runner without a native binding
 provider. Pixel storage and font rasterization remain the `raster` platform
 service described above.
+
+Native providers share the SDK's `platform/x11/surface.h` helpers for Cairo
+pixel surfaces, Pango text and the RGBA image-provider encoding. This header
+does not open a display. Raster and Terminal use those same primitives while
+their callers retain drawing coordinates, clips, colors and ordering.

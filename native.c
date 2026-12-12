@@ -5,7 +5,7 @@
 #include "platform/web/service.h"
 #else
 #include "services.h"
-#include <pango/pangocairo.h>
+#include "platform/x11/surface.h"
 #endif
 
 #include <limits.h>
@@ -240,18 +240,14 @@ static void composite(Canvas *canvas, cairo_surface_t *source, int x, int y) {
 static int draw_text(Canvas *canvas, const char *value, const char *family, double size,
                      int weight, const unsigned char rgba[4], int x, int y, int width,
                      int height, int align, int fit) {
-  cairo_surface_t *surface =
-      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+  cairo_surface_t *surface = zr_surface_create(width, height, 0);
   cairo_t *draw = cairo_create(surface);
-  PangoLayout *layout = pango_cairo_create_layout(draw);
-  PangoFontDescription *font = pango_font_description_new();
-  pango_font_description_set_family(font, family);
-  pango_font_description_set_weight(font, (PangoWeight)weight);
+  ZrSurfaceText text = zr_surface_text_create(draw);
+  PangoLayout *layout = text.layout;
   pango_layout_set_text(layout, value, -1);
   PangoRectangle ink, logical;
   for (int attempt = 0; attempt < 8; attempt++) {
-    pango_font_description_set_absolute_size(font, size * PANGO_SCALE);
-    pango_layout_set_font_description(layout, font);
+    zr_surface_text_font(&text, family, size, weight, 0);
     pango_layout_get_pixel_extents(layout, &ink, &logical);
     if (!fit || ink.width <= width || size < 6) {
       break;
@@ -261,14 +257,12 @@ static int draw_text(Canvas *canvas, const char *value, const char *family, doub
   double left = align < 0   ? -ink.x
                 : align > 0 ? width - ink.width - ink.x
                             : (width - ink.width) / 2.0 - ink.x;
-  cairo_move_to(draw, left, (height - logical.height) / 2.0 - logical.y);
-  cairo_set_source_rgba(draw, rgba[0] / 255.0, rgba[1] / 255.0, rgba[2] / 255.0,
-                        rgba[3] / 255.0);
-  pango_cairo_show_layout(draw, layout);
+  zr_surface_text_show(draw, &text, left, (height - logical.height) / 2.0 - logical.y,
+                       (uint32_t)rgba[0] << 16 | (uint32_t)rgba[1] << 8 | rgba[2],
+                       rgba[3] / 255.0);
   cairo_surface_flush(surface);
   composite(canvas, surface, x, y);
-  pango_font_description_free(font);
-  g_object_unref(layout);
+  zr_surface_text_close(&text);
   cairo_destroy(draw);
   cairo_surface_destroy(surface);
   return 1;
