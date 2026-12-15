@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if !defined(__ANDROID__) && !defined(_WIN32)
+#if !defined(ZR_PORTABLE) && !defined(__ANDROID__) && !defined(_WIN32)
 #include <setjmp.h>
 #include <jpeglib.h>
 #endif
@@ -132,7 +132,7 @@ static inline uint8_t *zr_bgra(const uint8_t *pixels, unsigned w, unsigned h, in
   }
   return out;
 }
-#if !defined(__ANDROID__) && !defined(_WIN32)
+#if !defined(ZR_PORTABLE) && !defined(__ANDROID__) && !defined(_WIN32)
 typedef struct {
   struct jpeg_error_mgr errors;
   jmp_buf jump;
