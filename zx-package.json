@@ -7,7 +7,7 @@
   "dependencies": {},
   "hosts": {
     "service": "service.json",
-    "include": ["native.c", "web.js", "theora_stream.h", "encode.h", "bitmap_font.h", "hinted_font.h"]
+    "include": ["native.c", "web.js", "theora_stream.h", "encode.h", "gif.h", "bitmap_font.h", "hinted_font.h"]
   },
   "assets": ["LICENSE"]
 }
