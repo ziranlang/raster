@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "imageFormat": "ZX01",
   "name": "ziran/raster",
   "license": "BSD-3-Clause",
   "description": "Pixel canvases to draw on and show as images or 3D materials.",
