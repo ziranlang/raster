@@ -1,5 +1,6 @@
 {
   "prepare": "zx_raster_prepare",
   "native": {"sources": ["native.c"], "packages": ["pangocairo"]},
+  "android": {"sources": ["native.c", "android.c"], "java": ["java/RasterText.java"]},
   "web": {"sources": ["native.c"], "adapter": "web.js", "register": "zx_raster_prepare"}
 }

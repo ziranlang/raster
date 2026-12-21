@@ -14,7 +14,7 @@ const image = canvasImage(sign);
 
 A canvas holds straight RGBA pixels, up to 4096 pixels on a side and 64
 canvases at once. `drawText` lays text out with the platform's fonts (Pango
-on Linux), centred down its box and placed across it by `align`; `fit`
+on Linux, Android's text stack on Android), centred down its box and placed across it by `align`; `fit`
 shrinks the size until the text's ink fits the box's width. Take a new handle
 with `canvasImage` after drawing: a changed canvas has a new one, which hosts
 decode again, while an unchanged canvas keeps its handle.
@@ -23,7 +23,9 @@ The `raster` service supplies its handles through the runtime's image
 providers as `image/x-ziran-rgba` (width and height as little-endian 32-bit
 numbers, then the pixels). Linux uses Pango and Cairo for text. The browser
 uses the same C canvas and image provider in WebAssembly, with Canvas 2D
-supplying glyph coverage from the browser's active fonts.
+supplying glyph coverage from the browser's active fonts. Android compiles the
+same C canvas natively; `java/RasterText.java` supplies the glyph coverage with
+the same line, alignment and fitting rules.
 
 The C client compiles to portable ZX. Request construction, reply validation,
 defaults and image handles run on every ZX runner without a native binding

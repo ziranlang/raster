@@ -3,6 +3,9 @@
 
 #ifdef __EMSCRIPTEN__
 #include "platform/web/service.h"
+#elif defined(__ANDROID__)
+#include "services.h"
+void zx_raster_android_prepare(void *platform);
 #else
 #include "services.h"
 #include "platform/x11/surface.h"
@@ -162,7 +165,8 @@ static void blend(unsigned char *pixel, unsigned alpha, const float source[3]) {
   pixel[3] = (unsigned char)lroundf(out * 255);
 }
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+/* The browser or Android shapes the glyphs and returns their coverage. */
 int zx_raster_text(unsigned char *coverage, const char *value, const char *family,
                    double size, int weight, int width, int height, int align, int fit,
                    int left, int top, int columns, int rows);
@@ -445,6 +449,9 @@ void zx_raster_prepare(ZxRuntime *runtime, void *platform) {
 #ifdef __EMSCRIPTEN__
   zx_web_register_service("raster", call_web, dispose, raster);
 #else
+#ifdef __ANDROID__
+  zx_raster_android_prepare(platform);
+#endif
   zx_register_service(runtime, "raster", call, raster, dispose);
 #endif
 }
