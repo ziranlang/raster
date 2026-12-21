@@ -1,4 +1,4 @@
-#include "zx/json.h"
+#include "../json/host.h"
 #include "zx/runtime.h"
 
 #ifdef __EMSCRIPTEN__
@@ -331,7 +331,7 @@ static ZxValue call(ZxRuntime *runtime, void *state, ZxValue input) {
   if (input.type != ZX_STRING || input.heap->length > MAX_REQUEST) {
     return zx_utf8(runtime, "{\"error\":\"request\"}");
   }
-  ZxValue request = field(runtime, zx_json_parse(runtime, input, 1), "value");
+  ZxValue request = ziran_json_host_read(runtime, input).value;
   ZxValue op = field(runtime, request, "op");
   if (is(op, "create")) {
     int width = integer(runtime, request, "width", 0);
