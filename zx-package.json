@@ -6,7 +6,7 @@
   "description": "Pixel canvases to draw on and show as images or 3D materials.",
   "entries": {"raster": {"source": "raster.ts", "kind": "library"}},
   "dependencies": {},
-  "dependencies": { "ziran/json": "c33f4930fe596e1c9f86dd00fda06939d18ac5a6" },
+  "dependencies": { "ziran/json": "67fa0ad5ba0b4efd4a695d8acb40098f95da125a" },
   "hosts": {
     "service": "service.json",
     "include": ["native.c", "android.c", "java/RasterText.java", "web.js", "theora_stream.h", "encode.h", "gif.h", "truetype.h", "bitmap_font.h", "hinted_font.h"]
