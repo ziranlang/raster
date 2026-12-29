@@ -14,3 +14,9 @@ rounding of libjpeg-turbo 2.1.5 (IJG/BSD/zlib licenses). No upstream source
 is embedded. Run `python3 src/compiler/frontends/c99/tests/jpeg.py` from
 the SDK for native libjpeg versus saved ZX comparisons. Progressive,
 arithmetic, multiscan and sampling factors above two are unsupported.
+
+`jpeg_write.h` encodes 8-bit RGB or RGBA as sequential 4:4:4 YCbCr.
+It discards alpha and buffers eight rows. `jpeg_tables.h` contains the T.81
+Annex K quantization and canonical Huffman tables, read in wire order from
+`cjpeg -quality 50 -sample 1x1`. The C99 destination adapter requires
+non-suspending callbacks, explicit 1x1 sampling and complete tables.
