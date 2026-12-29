@@ -38,12 +38,18 @@ static inline uint8_t *zr_chunk(uint8_t *p, const char *name, const uint8_t *dat
   return p + 12 + size;
 }
 
-static inline uint8_t *zr_png(const uint8_t *pixels, unsigned w, unsigned h,
-                              ZrCompress compress, ZrCrc crc, size_t *size) {
-  if (!h || !w || w > (SIZE_MAX / h - 1) / 4) {
+/* RGBA components are native-endian in memory and big-endian in PNG. */
+static inline uint8_t *zr_png_depth(const uint8_t *pixels, unsigned w, unsigned h,
+                                    unsigned depth, ZrCompress compress, ZrCrc crc,
+                                    size_t *size) {
+  if (depth != 8 && depth != 16) {
     return NULL;
   }
-  size_t row = (size_t)w * 4, raw = (row + 1) * h;
+  size_t pixel_size = depth / 2;
+  if (!h || !w || w > (SIZE_MAX / h - 1) / pixel_size) {
+    return NULL;
+  }
+  size_t row = (size_t)w * pixel_size, raw = (row + 1) * h;
   uint8_t *scan = malloc(raw);
   if (!scan) {
     return NULL;
@@ -51,7 +57,17 @@ static inline uint8_t *zr_png(const uint8_t *pixels, unsigned w, unsigned h,
   for (unsigned y = 0; y < h; y++) {
     uint8_t *dest = scan + y * (row + 1);
     dest[0] = 0;
-    memcpy(dest + 1, pixels + y * row, row);
+    const uint8_t *source = pixels + y * row;
+    if (depth == 8) {
+      memcpy(dest + 1, source, row);
+    } else {
+      for (size_t x = 0; x < row; x += 2) {
+        uint16_t channel;
+        memcpy(&channel, source + x, sizeof channel);
+        dest[x + 1] = channel >> 8;
+        dest[x + 2] = channel;
+      }
+    }
   }
   size_t n = 0;
   uint8_t *z = compress(scan, raw, &n);
@@ -60,7 +76,7 @@ static inline uint8_t *zr_png(const uint8_t *pixels, unsigned w, unsigned h,
     free(z);
     return NULL;
   }
-  uint8_t header[13] = {0, 0, 0, 0, 0, 0, 0, 0, 8, 6, 0, 0, 0};
+  uint8_t header[13] = {0, 0, 0, 0, 0, 0, 0, 0, (uint8_t)depth, 6, 0, 0, 0};
   zr_be32(header, w);
   zr_be32(header + 4, h);
   uint8_t *out = malloc(57 + n);
@@ -72,6 +88,11 @@ static inline uint8_t *zr_png(const uint8_t *pixels, unsigned w, unsigned h,
   }
   free(z);
   return out;
+}
+
+static inline uint8_t *zr_png(const uint8_t *pixels, unsigned w, unsigned h,
+                              ZrCompress compress, ZrCrc crc, size_t *size) {
+  return zr_png_depth(pixels, w, h, 8, compress, crc, size);
 }
 
 static inline uint8_t *zr_bgra(const uint8_t *pixels, unsigned w, unsigned h, int bmp,
