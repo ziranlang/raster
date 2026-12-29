@@ -5,7 +5,6 @@
   "license": "BSD-3-Clause",
   "description": "Pixel canvases to draw on and show as images or 3D materials.",
   "entries": {"raster": {"source": "raster.ts", "kind": "library"}},
-  "dependencies": {},
   "dependencies": { "ziran/json": "5ecbc7dc85cf8103499cfb85d057f824db80e771" },
   "hosts": {
     "service": "service.json",
