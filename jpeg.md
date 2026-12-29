@@ -2,8 +2,8 @@
 
 `jpeg.h` reads 8-bit sequential T.81 Huffman images in one interleaved scan
 (or one grayscale scan). The C99 SDK's `jpeglib.h` owns callbacks, metadata
-and scanline state. The first row request allocates padded component planes
-for the full image. Destroy the reader after any callback escape.
+and scanline state. Decoding retains two MCU rows for chroma interpolation,
+so working memory depends on width alone. Destroy the reader after any callback escape.
 
 The existing raster `encode.h` depends on host libjpeg. The Love module's
 stb_image 2.34 (public domain or MIT) is a whole-image RGB loader that

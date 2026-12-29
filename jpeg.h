@@ -33,6 +33,7 @@ typedef struct {
   const unsigned char *p;
   size_t left;
   int width, height, n, h, v, adobe, transform, restart, byte, bits;
+  int groups, restart_index;
   int quant[256];
   ZrJTable table[8];
   ZrJChannel channel[4];
@@ -153,6 +154,9 @@ static inline int zrj_segment(ZrJReader *j, int m, const unsigned char *p, int l
       if (c->v > j->v) {
         j->v = c->v;
       }
+    }
+    if (j->n == 1) {
+      j->h = j->v = j->channel[0].h = j->channel[0].v = 1;
     }
     return 1;
   }
@@ -277,27 +281,44 @@ static inline int zrj_block(ZrJReader *j, ZrJChannel *c, unsigned char *dst) {
   return 1;
 }
 
-static inline int zrj_decode(ZrJReader *j) {
-  int nx = (j->width + 8 * j->h - 1) / (8 * j->h),
-      ny = (j->height + 8 * j->v - 1) / (8 * j->v);
+/* Keep two MCU rows. At the last line of a vertically subsampled group
+   the next chroma sample is needed, and the previous group can be reused. */
+static inline int zrj_prepare(ZrJReader *j) {
+  int nx = (j->width + 8 * j->h - 1) / (8 * j->h);
   for (int i = 0; i < j->n; i++) {
     ZrJChannel *c = &j->channel[i];
-    c->stride = nx * 8 * c->h;
-    size_t h = ny * 8 * c->v;
-    if (h > SIZE_MAX / c->stride) {
+    if (!j->quant[64 * c->q]) {
       return 0;
     }
-    c->plane = malloc(h * c->stride);
+    int dc = 0, ac = 0;
+    for (int k = 1; k <= 16; k++) {
+      dc += j->table[c->dc].count[k];
+      ac += j->table[c->ac].count[k];
+    }
+    if (!dc || !ac) {
+      return 0;
+    }
+    c->stride = nx * 8 * c->h;
+    c->plane = malloc(16 * c->v * c->stride);
     if (!c->plane) {
       return 0;
     }
   }
-  int index = 0, rst = 0;
-  for (int y = 0; y < ny; y++) {
+  return 1;
+}
+
+static inline int zrj_decode_until(ZrJReader *j, int line) {
+  int nx = (j->width + 8 * j->h - 1) / (8 * j->h);
+  if (j->v == 2 && line + 1 < j->height) {
+    line++;
+  }
+  while (j->groups <= line / (8 * j->v)) {
+    int y = j->groups++;
+    int index = y * nx;
     for (int x = 0; x < nx; x++) {
       if (j->restart && index && index % j->restart == 0) {
         j->bits = 0;
-        if (zrj_marker(j) != 208 + (rst++ & 7)) {
+        if (zrj_marker(j) != 208 + (j->restart_index++ & 7)) {
           return 0;
         }
         for (int i = 0; i < j->n; i++) {
@@ -310,7 +331,7 @@ static inline int zrj_decode(ZrJReader *j) {
         for (int v = 0; v < c->v; v++) {
           for (int h = 0; h < c->h; h++) {
             if (!zrj_block(j, c,
-                           c->plane + (size_t)(y * c->v + v) * 8 * c->stride +
+                           c->plane + (size_t)((y % 2) * c->v + v) * 8 * c->stride +
                                8 * (x * c->h + h))) {
               return 0;
             }
@@ -338,8 +359,8 @@ static inline int zrj_sample(ZrJReader *j, ZrJChannel *c, int x, int y) {
   if (b < 0 || b * 2 >= j->height) {
     b = v;
   }
-  unsigned char *p = c->plane + (size_t)v * c->stride,
-                *q = c->plane + (size_t)b * c->stride;
+  unsigned char *p = c->plane + (size_t)(v % (16 * c->v)) * c->stride,
+                *q = c->plane + (size_t)(b % (16 * c->v)) * c->stride;
   if (hx && hy && j->width > 4) {
     return (9 * p[u] + 3 * p[a] + 3 * q[u] + q[a] + (x & 1 ? 7 : 8)) >> 4;
   }
