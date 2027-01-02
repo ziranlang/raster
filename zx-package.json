@@ -5,7 +5,7 @@
   "license": "BSD-3-Clause",
   "description": "Pixel canvases to draw on and show as images or 3D materials.",
   "entries": {"raster": {"source": "raster.ts", "kind": "library"}},
-  "dependencies": { "ziran/json": "ab73195afe3f996ffc17ac08983a9fa6219fff45" },
+  "dependencies": { "ziran/json": "82a6e94eb0cba9bada4e4cf33322ce293cea9433" },
   "hosts": {
     "service": "service.json",
     "include": ["native.c", "android.c", "java/RasterText.java", "web.js", "theora_stream.h", "encode.h", "gif.h", "truetype.h", "bitmap_font.h", "hinted_font.h"]
